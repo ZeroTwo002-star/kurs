@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Расчёт витков и сопротивления катушки по участкам</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    margin: 0;
+    padding: 20px 40px;
+    background: #f5f5ee;
+    color: #111;
+  }
+  h1 { font-size: 22px; border-bottom: 2px solid #444; padding-bottom: 6px; }
+  h2 { font-size: 18px; margin-top: 30px; color: #1a3a6a; }
+  h3 { font-size: 15px; margin-top: 18px; }
+
+  .mathcad {
+    background: #ffffff;
+    border: 1px solid #999;
+    padding: 14px 18px;
+    margin: 12px 0;
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .mathcad .label {
+    background: #ffeb99;
+    padding: 2px 6px;
+    margin-right: 6px;
+    border: 1px solid #c0a040;
+    font-size: 13px;
+    color: #5a3a00;
+    font-family: Arial, sans-serif;
+  }
+  .formula {
+    display: inline-block;
+    background: #f0f4ff;
+    border: 1px dashed #8aa0d0;
+    padding: 2px 8px;
+    margin: 2px 0;
+  }
+  .define { color: #006b00; font-weight: bold; }
+  .result { color: #aa0000; font-weight: bold; }
+  .unit { color: #555; font-size: 13px; }
+
+  table.inputs {
+    border-collapse: collapse;
+    margin: 10px 0;
+    background: #fff;
+  }
+  table.inputs th, table.inputs td {
+    border: 1px solid #999;
+    padding: 6px 10px;
+    text-align: center;
+    font-size: 14px;
+  }
+  table.inputs th { background: #d8e2f0; }
+  input[type=number] {
+    width: 80px;
+    padding: 3px 5px;
+    font-size: 14px;
+    border: 1px solid #777;
+    text-align: right;
+  }
+
+  .section-block {
+    border: 2px solid #4a6fa5;
+    border-radius: 4px;
+    margin: 22px 0;
+    padding: 12px 18px;
+    background: #fafcff;
+  }
+  .section-block h3 {
+    margin: 0 0 8px 0;
+    background: #4a6fa5;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 3px;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .col-calc { flex: 1 1 360px; }
+  .col-chart { flex: 1 1 360px; min-height: 280px; }
+
+  .total {
+    background: #fff5d6;
+    border: 2px solid #c0a040;
+  }
+  .total h3 { background: #b08020; }
+
+  .controls {
+    margin: 15px 0;
+  }
+  button {
+    background: #4a6fa5;
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    font-size: 15px;
+    cursor: pointer;
+    border-radius: 3px;
+    margin-right: 8px;
+  }
+  button:hover { background: #355080; }
+  a.help-link {
+    display: inline-block;
+    background: #2d8a3e;
+    color: #fff;
+    padding: 8px 16px;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 14px;
+  }
+  a.help-link:hover { background: #1d6a2a; }
+
+  .summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+    background: #fff;
+  }
+  .summary-table th, .summary-table td {
+    border: 1px solid #888;
+    padding: 6px 10px;
+    text-align: center;
+    font-size: 14px;
+  }
+  .summary-table th { background: #e8d8a0; }
+</style>
+</head>
+<body>
+
+<h1>Расчёт витков и сопротивления многоступенчатой катушки по участкам</h1>
+
+<div class="controls">
+  <button onclick="recalcAll()">Пересчитать</button>
+  <button onclick="resetDefaults()">Сбросить</button>
+  <a class="help-link" href="instructions.html">📖 Подробная инструкция</a>
+</div>
+
+<h2>1. Исходные данные</h2>
+<div class="mathcad">
+  <span class="label">Дано</span>
+  Катушка состоит из нескольких участков с различными геометрическими параметрами.<br>
+  Для каждого участка задаются: средний диаметр витка <i>D<sub>i</sub></i>, длина участка <i>L<sub>i</sub></i>,
+  диаметр провода <i>d<sub>i</sub></i> и удельное сопротивление материала ρ.<br>
+  <br>
+  <span class="define">ρ := </span>
+  <input type="number" id="rho" value="1.75e-8" step="1e-9" style="width:110px"> <span class="unit">Ом·м (медь)</span>
+</div>
+
+<h2>2. Параметры участков</h2>
+<table class="inputs" id="paramTable">
+  <thead>
+    <tr>
+      <th>№ участка</th>
+      <th>D<sub>i</sub>, мм<br>(средний диаметр витка)</th>
+      <th>L<sub>i</sub>, мм<br>(длина участка / шаг намотки × N)</th>
+      <th>d<sub>i</sub>, мм<br>(диаметр провода)</th>
+      <th>шаг намотки h<sub>i</sub>, мм</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody id="paramBody"></tbody>
+</table>
+<button onclick="addSection()">+ Добавить участок</button>
+
+<h2>3. Расчёт по участкам</h2>
+<div id="sectionsContainer"></div>
+
+<h2>4. Суммарное сопротивление катушки</h2>
+<div class="section-block total">
+  <h3>Итог: суммарное сопротивление R<sub>Σ</sub></h3>
+  <div class="row">
+    <div class="col-calc">
+      <div class="mathcad">
+        <span class="label">Формула</span>
+        <div class="formula">R<sub>Σ</sub> = Σ R<sub>i</sub> = R<sub>1</sub> + R<sub>2</sub> + ... + R<sub>n</sub></div><br><br>
+        <span class="label">Суммарное число витков</span>
+        <div class="formula">N<sub>Σ</sub> = Σ N<sub>i</sub></div><br><br>
+        <span class="label">Суммарная длина провода</span>
+        <div class="formula">l<sub>Σ</sub> = Σ l<sub>пр,i</sub></div>
+      </div>
+      <table class="summary-table" id="summaryTable">
+        <thead>
+          <tr><th>№</th><th>N<sub>i</sub>, витков</th><th>l<sub>пр,i</sub>, м</th><th>R<sub>i</sub>, Ом</th></tr>
+        </thead>
+        <tbody id="summaryBody"></tbody>
+        <tfoot>
+          <tr style="font-weight:bold; background:#f4e9b8;">
+            <td>Σ</td>
+            <td id="sumN">—</td>
+            <td id="sumL">—</td>
+            <td id="sumR">—</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <div class="col-chart">
+      <canvas id="totalChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+const defaultSections = [
+  { D: 50, L: 30, d: 0.5, h: 0.6 },
+  { D: 60, L: 40, d: 0.5, h: 0.6 },
+  { D: 70, L: 50, d: 0.6, h: 0.7 },
+  { D: 80, L: 60, d: 0.6, h: 0.7 },
+];
+
+let sections = [];
+let charts = {};
+
+function renderInputs() {
+  const tb = document.getElementById('paramBody');
+  tb.innerHTML = '';
+  sections.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><b>${i+1}</b></td>
+      <td><input type="number" value="${s.D}" step="0.1" data-i="${i}" data-k="D"></td>
+      <td><input type="number" value="${s.L}" step="0.1" data-i="${i}" data-k="L"></td>
+      <td><input type="number" value="${s.d}" step="0.01" data-i="${i}" data-k="d"></td>
+      <td><input type="number" value="${s.h}" step="0.01" data-i="${i}" data-k="h"></td>
+      <td><button onclick="removeSection(${i})" style="background:#a04040">✕</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const i = +e.target.dataset.i;
+      const k = e.target.dataset.k;
+      sections[i][k] = parseFloat(e.target.value) || 0;
+      recalcAll();
+    });
+  });
+}
+
+function addSection() {
+  sections.push({ D: 50, L: 30, d: 0.5, h: 0.6 });
+  renderInputs();
+  recalcAll();
+}
+function removeSection(i) {
+  sections.splice(i, 1);
+  renderInputs();
+  recalcAll();
+}
+function resetDefaults() {
+  sections = JSON.parse(JSON.stringify(defaultSections));
+  document.getElementById('rho').value = '1.75e-8';
+  renderInputs();
+  recalcAll();
+}
+
+function fmt(x, n=4) {
+  if (!isFinite(x)) return '—';
+  if (Math.abs(x) >= 1000 || (Math.abs(x) < 0.001 && x !== 0))
+    return x.toExponential(n);
+  return x.toFixed(n);
+}
+
+function calcSection(s, rho) {
+  const D_m = s.D / 1000;
+  const L_m = s.L / 1000;
+  const d_m = s.d / 1000;
+  const h_m = s.h / 1000;
+
+  const N = h_m > 0 ? L_m / h_m : 0;
+  const l_turn = Math.PI * D_m;
+  const l_wire = N * l_turn;
+  const S = Math.PI * Math.pow(d_m, 2) / 4;
+  const R = S > 0 ? rho * l_wire / S : 0;
+
+  return { N, l_turn, l_wire, S, R, D_m, L_m, d_m, h_m };
+}
+
+function renderSection(i, s, r) {
+  return `
+  <div class="section-block">
+    <h3>Участок №${i+1}</h3>
+    <div class="row">
+      <div class="col-calc">
+        <div class="mathcad">
+          <span class="label">Исходные</span>
+          <span class="define">D<sub>${i+1}</sub> :=</span> ${s.D} мм &nbsp;
+          <span class="define">L<sub>${i+1}</sub> :=</span> ${s.L} мм &nbsp;
+          <span class="define">d<sub>${i+1}</sub> :=</span> ${s.d} мм &nbsp;
+          <span class="define">h<sub>${i+1}</sub> :=</span> ${s.h} мм<br><br>
+
+          <span class="label">Число витков</span>
+          <div class="formula">N<sub>${i+1}</sub> = L<sub>${i+1}</sub> / h<sub>${i+1}</sub>
+            = ${s.L} / ${s.h} = <span class="result">${fmt(r.N, 2)}</span> витков
+          </div><br>
+
+          <span class="label">Длина одного витка</span>
+          <div class="formula">l<sub>в,${i+1}</sub> = π·D<sub>${i+1}</sub>
+            = π·${r.D_m.toFixed(4)} = <span class="result">${fmt(r.l_turn,5)}</span> м
+          </div><br>
+
+          <span class="label">Полная длина провода</span>
+          <div class="formula">l<sub>пр,${i+1}</sub> = N<sub>${i+1}</sub>·l<sub>в,${i+1}</sub>
+            = <span class="result">${fmt(r.l_wire,4)}</span> м
+          </div><br>
+
+          <span class="label">Площадь сечения провода</span>
+          <div class="formula">S<sub>${i+1}</sub> = π·d<sub>${i+1}</sub><sup>2</sup>/4
+            = <span class="result">${fmt(r.S,3)}</span> м²
+          </div><br>
+
+          <span class="label">Сопротивление участка</span>
+          <div class="formula">R<sub>${i+1}</sub> = ρ·l<sub>пр,${i+1}</sub> / S<sub>${i+1}</sub>
+            = <span class="result">${fmt(r.R,4)}</span> Ом
+          </div>
+        </div>
+      </div>
+      <div class="col-chart">
+        <canvas id="chart_${i}"></canvas>
+      </div>
+    </div>
+  </div>`;
+}
+
+function makeChart(canvasId, label, color, data) {
+  if (charts[canvasId]) charts[canvasId].destroy();
+  const ctx = document.getElementById(canvasId).getContext('2d');
+  charts[canvasId] = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: data.x.map(v => v.toFixed(2)),
+      datasets: [{
+        label: label,
+        data: data.y,
+        borderColor: color,
+        backgroundColor: color + '22',
+        fill: true,
+        tension: 0.15,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        title: { display: true, text: data.title }
+      },
+      scales: {
+        x: { title: { display: true, text: data.xLabel } },
+        y: { title: { display: true, text: data.yLabel } }
+      }
+    }
+  });
+}
+
+function recalcAll() {
+  const rho = parseFloat(document.getElementById('rho').value) || 1.75e-8;
+  const container = document.getElementById('sectionsContainer');
+  container.innerHTML = '';
+
+  const results = [];
+  sections.forEach((s, i) => {
+    const r = calcSection(s, rho);
+    results.push(r);
+    container.insertAdjacentHTML('beforeend', renderSection(i, s, r));
+  });
+
+  results.forEach((r, i) => {
+    const points = 20;
+    const xs = [], ys = [];
+    for (let k = 0; k <= points; k++) {
+      const frac = k / points;
+      const N_k = r.N * frac;
+      const l_k = N_k * r.l_turn;
+      const R_k = r.S > 0 ? rho * l_k / r.S : 0;
+      xs.push(N_k);
+      ys.push(R_k);
+    }
+    makeChart(`chart_${i}`, `R(N) участок ${i+1}`,
+      ['#1e6f9f','#9f461e','#2d8a3e','#7e2d8a','#8a6d2d','#8a2d4f'][i % 6],
+      { x: xs, y: ys,
+        title: `Рост сопротивления при намотке участка №${i+1}`,
+        xLabel: 'Число намотанных витков N',
+        yLabel: 'Сопротивление R, Ом' });
+  });
+
+  const sb = document.getElementById('summaryBody');
+  sb.innerHTML = '';
+  let sumN = 0, sumL = 0, sumR = 0;
+  results.forEach((r, i) => {
+    sumN += r.N; sumL += r.l_wire; sumR += r.R;
+    sb.insertAdjacentHTML('beforeend',
+      `<tr><td>${i+1}</td><td>${fmt(r.N,2)}</td><td>${fmt(r.l_wire,4)}</td><td>${fmt(r.R,4)}</td></tr>`);
+  });
+  document.getElementById('sumN').textContent = fmt(sumN, 2);
+  document.getElementById('sumL').textContent = fmt(sumL, 4);
+  document.getElementById('sumR').textContent = fmt(sumR, 4);
+
+  const labels = results.map((_, i) => `Уч. ${i+1}`);
+  const cumR = [];
+  let acc = 0;
+  results.forEach(r => { acc += r.R; cumR.push(acc); });
+
+  if (charts['totalChart']) charts['totalChart'].destroy();
+  const ctx = document.getElementById('totalChart').getContext('2d');
+  charts['totalChart'] = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'R участка, Ом',
+          data: results.map(r => r.R),
+          backgroundColor: '#4a6fa5',
+        },
+        {
+          type: 'line',
+          label: 'Накопительное R_Σ, Ом',
+          data: cumR,
+          borderColor: '#c00000',
+          backgroundColor: '#c0000022',
+          tension: 0.1,
+          pointRadius: 4,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        title: { display: true, text: `Суммарное сопротивление R_Σ = ${fmt(sumR,4)} Ом` }
+      },
+      scales: {
+        y: { title: { display: true, text: 'Сопротивление, Ом' }, beginAtZero: true }
+      }
+    }
+  });
+}
+
+document.getElementById('rho').addEventListener('input', recalcAll);
+resetDefaults();
+</script>
+
+</body>
+</html>
