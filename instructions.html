@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Инструкция — Расчёт сопротивления резистивного преобразователя по участкам (Вариант 2)</title>
+<style>
+  body {
+    font-family: "Times New Roman", Georgia, serif;
+    margin: 0;
+    padding: 20px 50px;
+    background: #fdfdf6;
+    color: #111;
+    max-width: 950px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.55;
+  }
+  h1 { font-size: 24px; border-bottom: 2px solid #444; padding-bottom: 6px; }
+  h2 { font-size: 19px; margin-top: 28px; color: #1a3a6a; border-left: 4px solid #4a6fa5; padding-left: 10px; }
+  h3 { font-size: 16px; margin-top: 18px; color: #355080; }
+  code, .math {
+    font-family: "Cambria Math", "Consolas", monospace;
+    background: #eef1f7;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .formula-block {
+    background: #f0f4ff;
+    border-left: 3px solid #4a6fa5;
+    padding: 8px 14px;
+    margin: 10px 0;
+    font-family: "Cambria Math", serif;
+    font-size: 16px;
+  }
+  .note {
+    background: #fff5d6;
+    border: 1px solid #c0a040;
+    padding: 10px 14px;
+    margin: 12px 0;
+    border-radius: 3px;
+  }
+  .tip {
+    background: #e8f5e9;
+    border-left: 4px solid #2d8a3e;
+    padding: 10px 14px;
+    margin: 12px 0;
+  }
+  ol li, ul li { margin: 6px 0; }
+  table { border-collapse: collapse; margin: 12px 0; }
+  th, td { border: 1px solid #888; padding: 6px 12px; text-align: left; font-size: 14px; }
+  th { background: #d8e2f0; }
+  a { color: #1a3a6a; }
+  .top-link {
+    display: inline-block;
+    background: #4a6fa5;
+    color: #fff !important;
+    padding: 8px 16px;
+    text-decoration: none;
+    border-radius: 3px;
+    margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+
+<a class="top-link" href="index.html">← Вернуться к калькулятору</a>
+
+<h1>Инструкция: расчёт сопротивления резистивного преобразователя по участкам каркаса</h1>
+
+<p>Документ описывает методику расчёта, реализованную в калькуляторе
+<a href="index.html">index.html</a> для <b>Варианта 2</b> курсовой работы.
+Резистивный преобразователь угла поворота построен на клиновидном каркасе
+длиной 320 мм. Каркас разбит на три участка координатами
+<b>x = 20, 90, 210 мм</b>; общий «суммарный» участок — 320 мм.</p>
+
+<h2>1. Геометрия каркаса (Рисунок 1)</h2>
+<p>Каркас имеет форму клина: периметр витка <code>P(x)</code> изменяется линейно
+от значения <code>b<sub>0</sub></code> при <code>x = 0</code> до значения
+<code>b<sub>L</sub></code> при <code>x = L = 320 мм</code>.</p>
+<div class="formula-block">
+  P(x) = b<sub>0</sub> + (b<sub>L</sub> − b<sub>0</sub>) · x / L
+</div>
+<p>Для клиновидного каркаса <code>b<sub>L</sub></code> существенно меньше
+<code>b<sub>0</sub></code>, поэтому длина одного витка убывает по мере
+продвижения от широкого торца к узкому.</p>
+
+<h2>2. Разбиение на участки</h2>
+<table>
+  <tr><th>Участок</th><th>x<sub>нач</sub>, мм</th><th>x<sub>кон</sub>, мм</th><th>ΔL<sub>i</sub>, мм</th></tr>
+  <tr><td>1</td><td>0</td><td>20</td><td>20</td></tr>
+  <tr><td>2</td><td>20</td><td>90</td><td>70</td></tr>
+  <tr><td>3</td><td>90</td><td>210</td><td>120</td></tr>
+  <tr><td>4 (остаток, входит в Σ)</td><td>210</td><td>320</td><td>110</td></tr>
+  <tr style="background:#fff5d6;font-weight:bold;"><td>Σ (общий)</td><td>0</td><td>320</td><td>320</td></tr>
+</table>
+<div class="note">
+  Согласно условию задачи рассчитываются участки до точек <b>20, 90 и 210 мм</b>,
+  затем — общий участок <b>320 мм</b> со своим (суммарным) сопротивлением и графиком.
+  В калькуляторе участок «после 210 мм» учитывается автоматически как часть суммарного R<sub>Σ</sub>.
+</div>
+
+<h2>3. Основные формулы расчёта</h2>
+
+<h3>3.1 Число витков на участке</h3>
+<div class="formula-block">
+  N<sub>i</sub> = ΔL<sub>i</sub> / s
+</div>
+<p>где s — шаг намотки (мм), ΔL<sub>i</sub> = x<sub>кон,i</sub> − x<sub>нач,i</sub>.</p>
+
+<h3>3.2 Длина одного витка на границе и среднее значение</h3>
+<div class="formula-block">
+  P(x<sub>нач,i</sub>),&nbsp; P(x<sub>кон,i</sub>),&nbsp;
+  P<sub>ср,i</sub> = ( P(x<sub>нач,i</sub>) + P(x<sub>кон,i</sub>) ) / 2
+</div>
+<p>Поскольку P(x) — линейная функция, среднее по концам совпадает с интегральным средним.</p>
+
+<h3>3.3 Длина провода участка</h3>
+<div class="formula-block">
+  l<sub>пр,i</sub> = N<sub>i</sub> · P<sub>ср,i</sub>
+</div>
+
+<h3>3.4 Площадь сечения провода</h3>
+<div class="formula-block">
+  S<sub>пр</sub> = π · d<sub>пр</sub><sup>2</sup> / 4
+</div>
+
+<h3>3.5 Сопротивление участка</h3>
+<div class="formula-block">
+  R<sub>i</sub> = ρ · l<sub>пр,i</sub> / S<sub>пр</sub>
+</div>
+<p>ρ — удельное сопротивление материала провода (по умолчанию ρ = 1.75·10⁻⁸ Ом·м, медь при 20 °C).</p>
+
+<h3>3.6 Суммарное сопротивление (общий участок 320 мм)</h3>
+<div class="formula-block">
+  R<sub>Σ</sub> = R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub>
+  &nbsp;=&nbsp; (ρ / (s · S<sub>пр</sub>)) · ∫<sub>0</sub><sup>320</sup> P(x) dx
+</div>
+<p>Интеграл при линейной P(x) равен <code>(b<sub>0</sub> + b<sub>L</sub>)/2 · 320</code>.</p>
+
+<h2>4. Что показывают графики</h2>
+<ul>
+  <li><b>Графики на участках 1, 2, 3.</b> На каждом отображена функция
+      <code>R<sub>i</sub>(x)</code> — рост сопротивления при намотке от
+      <code>x<sub>нач,i</sub></code> до текущей координаты <code>x</code> внутри участка.
+      Кривая близка к прямой; её наклон определяется средним периметром участка.</li>
+  <li><b>Итоговый график для общего участка 320 мм.</b> Показывает
+      накопительное сопротивление <code>R(x)</code> по всему каркасу. По нему
+      хорошо видно, что максимальный прирост приходится на участок 1 (широкий
+      торец каркаса), а к концу клина прирост уменьшается.</li>
+</ul>
+
+<h2>5. Порядок работы с калькулятором</h2>
+<ol>
+  <li>Откройте <code>index.html</code> в современном браузере.</li>
+  <li>Проверьте/измените параметры в разделе «Исходные данные»:
+    <ul>
+      <li>ρ — удельное сопротивление материала провода;</li>
+      <li>d<sub>пр</sub> — диаметр провода (мм);</li>
+      <li>s — шаг намотки (мм);</li>
+      <li>b<sub>0</sub> — периметр витка на широком торце каркаса (x = 0);</li>
+      <li>b<sub>L</sub> — периметр витка на узком торце (x = 320 мм).</li>
+    </ul>
+  </li>
+  <li>Координаты участков (20, 90, 210, 320 мм) зафиксированы по условию задачи и
+      выводятся в таблице как справочные.</li>
+  <li>Расчёты и графики пересчитываются автоматически. Кнопка <b>«Пересчитать»</b>
+      выполняет принудительный пересчёт, кнопка <b>«Сбросить к Варианту 2»</b>
+      возвращает параметры по умолчанию.</li>
+</ol>
+
+<h2>6. Структура расчётного блока (по образцу Mathcad)</h2>
+<p>Каждый из трёх участков оформлен в виде «mathcad-карточки»:</p>
+<ol>
+  <li>периметр витка на левой и правой границе и его среднее значение;</li>
+  <li>число витков <code>N<sub>i</sub> = ΔL<sub>i</sub>/s</code>;</li>
+  <li>длина провода <code>l<sub>пр,i</sub> = N<sub>i</sub>·P<sub>ср,i</sub></code>;</li>
+  <li>площадь сечения провода <code>S<sub>пр</sub></code>;</li>
+  <li>сопротивление участка <code>R<sub>i</sub></code> с численным результатом
+      (выделен красным).</li>
+</ol>
+<p>Справа от карточки — собственный график R(x) этого участка.</p>
+
+<h2>7. Пример (значения по умолчанию)</h2>
+<table>
+  <tr><th>Параметр</th><th>Значение</th></tr>
+  <tr><td>ρ</td><td>1.75·10⁻⁸ Ом·м (медь)</td></tr>
+  <tr><td>d<sub>пр</sub></td><td>0.1 мм</td></tr>
+  <tr><td>s</td><td>0.12 мм</td></tr>
+  <tr><td>b<sub>0</sub></td><td>80 мм (широкий торец)</td></tr>
+  <tr><td>b<sub>L</sub></td><td>8 мм (узкий торец)</td></tr>
+  <tr><td>L</td><td>320 мм</td></tr>
+</table>
+
+<h2>8. Применение к схеме моста (Рисунок 2)</h2>
+<p>Полученное сопротивление <code>R<sub>Σ</sub></code> либо его часть до некоторой
+координаты x используется в качестве одного из плеч измерительного моста
+со статическим уравновешиванием (R<sub>1</sub>…R<sub>4</sub> на Рисунке 2).
+Изменение положения щётки даёт изменение сопротивления, которое и регистрируется
+мостовой схемой как полезный сигнал.</p>
+
+<h2>9. Файлы проекта</h2>
+<table>
+  <tr><th>Файл</th><th>Назначение</th></tr>
+  <tr><td><code>index.html</code></td><td>Интерактивный калькулятор сопротивления по участкам каркаса.</td></tr>
+  <tr><td><code>instructions.html</code></td><td>Данный документ — методика расчёта и инструкция.</td></tr>
+  <tr><td><code>README.md</code></td><td>Краткое описание проекта.</td></tr>
+</table>
+
+<a class="top-link" href="index.html">← Вернуться к калькулятору</a>
+
+</body>
+</html>
