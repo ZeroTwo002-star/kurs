@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Расчёт витков и сопротивления катушки по участкам</title>
+<title>Расчёт сопротивления по участкам каркаса (20, 90, 210, Σ=320 мм)</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <style>
   body {
@@ -58,7 +58,7 @@
   }
   table.inputs th { background: #d8e2f0; }
   input[type=number] {
-    width: 80px;
+    width: 90px;
     padding: 3px 5px;
     font-size: 14px;
     border: 1px solid #777;
@@ -80,8 +80,8 @@
     border-radius: 3px;
   }
   .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-  .col-calc { flex: 1 1 360px; }
-  .col-chart { flex: 1 1 360px; min-height: 280px; }
+  .col-calc { flex: 1 1 380px; }
+  .col-chart { flex: 1 1 360px; min-height: 300px; }
 
   .total {
     background: #fff5d6;
@@ -89,9 +89,7 @@
   }
   .total h3 { background: #b08020; }
 
-  .controls {
-    margin: 15px 0;
-  }
+  .controls { margin: 15px 0; }
   button {
     background: #4a6fa5;
     color: #fff;
@@ -127,69 +125,126 @@
     font-size: 14px;
   }
   .summary-table th { background: #e8d8a0; }
+
+  .scheme {
+    background: #fff;
+    border: 1px solid #999;
+    padding: 14px;
+    margin: 10px 0;
+    text-align: center;
+  }
 </style>
 </head>
 <body>
 
-<h1>Расчёт витков и сопротивления многоступенчатой катушки по участкам</h1>
+<h1>Расчёт сопротивления резистивного преобразователя по участкам каркаса (Вариант 2)</h1>
 
 <div class="controls">
   <button onclick="recalcAll()">Пересчитать</button>
-  <button onclick="resetDefaults()">Сбросить</button>
+  <button onclick="resetDefaults()">Сбросить к Варианту 2</button>
   <a class="help-link" href="instructions.html">📖 Подробная инструкция</a>
 </div>
 
-<h2>1. Исходные данные</h2>
-<div class="mathcad">
-  <span class="label">Дано</span>
-  Катушка состоит из нескольких участков с различными геометрическими параметрами.<br>
-  Для каждого участка задаются: средний диаметр витка <i>D<sub>i</sub></i>, длина участка <i>L<sub>i</sub></i>,
-  диаметр провода <i>d<sub>i</sub></i> и удельное сопротивление материала ρ.<br>
-  <br>
-  <span class="define">ρ := </span>
-  <input type="number" id="rho" value="1.75e-8" step="1e-9" style="width:110px"> <span class="unit">Ом·м (медь)</span>
+<h2>1. Исходные данные (по схеме каркаса)</h2>
+<div class="scheme">
+  <svg viewBox="0 0 700 200" width="640" height="180" xmlns="http://www.w3.org/2000/svg">
+    <!-- Wedge carcass: tall on the left, taper to zero on the right -->
+    <polygon points="50,30 50,170 650,170" fill="#ffeec0" stroke="#444" stroke-width="2"/>
+    <!-- Section boundaries: at x=20, 90, 210, 320mm -> scale factor 600/320 = 1.875 -->
+    <!-- 20 -> 50+37.5 = 87.5 -->
+    <!-- 90 -> 50+168.75 = 218.75 -->
+    <!-- 210 -> 50+393.75 = 443.75 -->
+    <!-- 320 -> 650 -->
+    <line x1="87.5"  y1="20" x2="87.5"  y2="180" stroke="#c00" stroke-dasharray="4 3"/>
+    <line x1="218.75" y1="20" x2="218.75" y2="180" stroke="#c00" stroke-dasharray="4 3"/>
+    <line x1="443.75" y1="20" x2="443.75" y2="180" stroke="#c00" stroke-dasharray="4 3"/>
+    <text x="68"   y="195" font-size="13" fill="#c00">x=20</text>
+    <text x="195"  y="195" font-size="13" fill="#c00">x=90</text>
+    <text x="425"  y="195" font-size="13" fill="#c00">x=210</text>
+    <text x="630"  y="195" font-size="13" fill="#c00">x=320</text>
+    <text x="100"  y="50"  font-size="13" fill="#003">Уч. 1 (20 мм)</text>
+    <text x="240"  y="80"  font-size="13" fill="#003">Уч. 2 (70 мм)</text>
+    <text x="470"  y="130" font-size="13" fill="#003">Уч. 3 (110 мм)</text>
+    <text x="30"   y="100" font-size="14" font-weight="bold">b₀</text>
+    <text x="660"  y="170" font-size="14" font-weight="bold">0</text>
+  </svg>
+  <div style="font-size:13px;color:#444;">
+    Каркас клиновидной формы (Рисунок 1). Сечение витка изменяется линейно вдоль оси x.
+    Участки заданы координатами x = 20, 90, 210 мм; общая длина каркаса 320 мм.
+  </div>
 </div>
 
-<h2>2. Параметры участков</h2>
-<table class="inputs" id="paramTable">
+<div class="mathcad">
+  <span class="label">Параметры провода и материала</span><br>
+  <span class="define">ρ :=</span>
+  <input type="number" id="rho" value="1.75e-8" step="1e-9" style="width:110px"> <span class="unit">Ом·м (медь, 20 °C)</span><br><br>
+  <span class="define">d<sub>пр</sub> :=</span>
+  <input type="number" id="dwire" value="0.1" step="0.01"> мм &nbsp;<span class="unit">— диаметр провода</span><br>
+  <span class="define">s :=</span>
+  <input type="number" id="pitch" value="0.12" step="0.01"> мм &nbsp;<span class="unit">— шаг намотки</span><br><br>
+
+  <span class="label">Геометрия клиновидного каркаса</span><br>
+  <span class="define">b<sub>0</sub> :=</span>
+  <input type="number" id="b0" value="80" step="0.5"> мм &nbsp;<span class="unit">— периметр витка при x = 0 (широкий торец)</span><br>
+  <span class="define">b<sub>L</sub> :=</span>
+  <input type="number" id="bL" value="8" step="0.5"> мм &nbsp;<span class="unit">— периметр витка при x = 320 мм (узкий торец)</span><br>
+  <span class="define">L :=</span> 320 мм &nbsp;<span class="unit">— полная длина каркаса</span>
+  <br><br>
+  <span class="label">Линейная аппроксимация периметра витка</span>
+  <div class="formula">P(x) = b<sub>0</sub> + (b<sub>L</sub> − b<sub>0</sub>) · x / L</div>
+</div>
+
+<h2>2. Координаты границ участков</h2>
+<table class="inputs">
   <thead>
     <tr>
-      <th>№ участка</th>
-      <th>D<sub>i</sub>, мм<br>(средний диаметр витка)</th>
-      <th>L<sub>i</sub>, мм<br>(длина участка / шаг намотки × N)</th>
-      <th>d<sub>i</sub>, мм<br>(диаметр провода)</th>
-      <th>шаг намотки h<sub>i</sub>, мм</th>
-      <th></th>
+      <th>Участок</th>
+      <th>x<sub>нач</sub>, мм</th>
+      <th>x<sub>кон</sub>, мм</th>
+      <th>длина ΔL<sub>i</sub>, мм</th>
     </tr>
   </thead>
-  <tbody id="paramBody"></tbody>
+  <tbody>
+    <tr><td>1</td><td>0</td><td>20</td><td>20</td></tr>
+    <tr><td>2</td><td>20</td><td>90</td><td>70</td></tr>
+    <tr><td>3</td><td>90</td><td>210</td><td>120</td></tr>
+    <tr style="background:#fff5d6;font-weight:bold;">
+      <td>Σ (общий 320)</td><td>0</td><td>320</td><td>320</td></tr>
+  </tbody>
 </table>
-<button onclick="addSection()">+ Добавить участок</button>
+<div style="font-size:13px;color:#555;">
+  Примечание: участки заданы координатами x = 20, 90, 210 мм согласно условию. Общий участок 320 мм
+  охватывает каркас целиком.
+</div>
 
-<h2>3. Расчёт по участкам</h2>
+<h2>3. Расчёт сопротивления по участкам</h2>
 <div id="sectionsContainer"></div>
 
-<h2>4. Суммарное сопротивление катушки</h2>
+<h2>4. Общий участок 320 мм — суммарное сопротивление</h2>
 <div class="section-block total">
-  <h3>Итог: суммарное сопротивление R<sub>Σ</sub></h3>
+  <h3>Итог: R<sub>Σ</sub> для всего каркаса (0 … 320 мм)</h3>
   <div class="row">
     <div class="col-calc">
       <div class="mathcad">
-        <span class="label">Формула</span>
-        <div class="formula">R<sub>Σ</sub> = Σ R<sub>i</sub> = R<sub>1</sub> + R<sub>2</sub> + ... + R<sub>n</sub></div><br><br>
-        <span class="label">Суммарное число витков</span>
-        <div class="formula">N<sub>Σ</sub> = Σ N<sub>i</sub></div><br><br>
-        <span class="label">Суммарная длина провода</span>
-        <div class="formula">l<sub>Σ</sub> = Σ l<sub>пр,i</sub></div>
+        <span class="label">Суммарное сопротивление</span>
+        <div class="formula">R<sub>Σ</sub> = R<sub>1</sub> + R<sub>2</sub> + R<sub>3</sub></div><br><br>
+        <span class="label">Полное число витков</span>
+        <div class="formula">N<sub>Σ</sub> = L / s = 320 / s</div><br><br>
+        <span class="label">Полная длина провода</span>
+        <div class="formula">l<sub>Σ</sub> = (1/s) · ∫<sub>0</sub><sup>L</sup> P(x) dx = (b<sub>0</sub>+b<sub>L</sub>)/2 · L / s</div><br><br>
+        <span class="label">Через интеграл периметра</span>
+        <div class="formula">R<sub>Σ</sub> = (ρ / (s · S<sub>пр</sub>)) · ∫<sub>0</sub><sup>320</sup> P(x) dx</div>
       </div>
-      <table class="summary-table" id="summaryTable">
+      <table class="summary-table">
         <thead>
-          <tr><th>№</th><th>N<sub>i</sub>, витков</th><th>l<sub>пр,i</sub>, м</th><th>R<sub>i</sub>, Ом</th></tr>
+          <tr><th>№ участка</th><th>ΔL, мм</th><th>N<sub>i</sub>, витков</th>
+              <th>l<sub>пр,i</sub>, м</th><th>R<sub>i</sub>, Ом</th></tr>
         </thead>
         <tbody id="summaryBody"></tbody>
         <tfoot>
           <tr style="font-weight:bold; background:#f4e9b8;">
-            <td>Σ</td>
+            <td>Σ (320 мм)</td>
+            <td>320</td>
             <td id="sumN">—</td>
             <td id="sumL">—</td>
             <td id="sumR">—</td>
@@ -204,117 +259,80 @@
 </div>
 
 <script>
-const defaultSections = [
-  { D: 50, L: 30, d: 0.5, h: 0.6 },
-  { D: 60, L: 40, d: 0.5, h: 0.6 },
-  { D: 70, L: 50, d: 0.6, h: 0.7 },
-  { D: 80, L: 60, d: 0.6, h: 0.7 },
+const sections = [
+  { name: '1', x1: 0,  x2: 20  },
+  { name: '2', x1: 20, x2: 90  },
+  { name: '3', x1: 90, x2: 210 },
 ];
+const X_TOTAL = 320;
 
-let sections = [];
 let charts = {};
 
-function renderInputs() {
-  const tb = document.getElementById('paramBody');
-  tb.innerHTML = '';
-  sections.forEach((s, i) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td><b>${i+1}</b></td>
-      <td><input type="number" value="${s.D}" step="0.1" data-i="${i}" data-k="D"></td>
-      <td><input type="number" value="${s.L}" step="0.1" data-i="${i}" data-k="L"></td>
-      <td><input type="number" value="${s.d}" step="0.01" data-i="${i}" data-k="d"></td>
-      <td><input type="number" value="${s.h}" step="0.01" data-i="${i}" data-k="h"></td>
-      <td><button onclick="removeSection(${i})" style="background:#a04040">✕</button></td>
-    `;
-    tb.appendChild(tr);
-  });
-  tb.querySelectorAll('input').forEach(inp => {
-    inp.addEventListener('input', e => {
-      const i = +e.target.dataset.i;
-      const k = e.target.dataset.k;
-      sections[i][k] = parseFloat(e.target.value) || 0;
-      recalcAll();
-    });
-  });
+function getParams() {
+  return {
+    rho:  parseFloat(document.getElementById('rho').value)   || 1.75e-8,
+    d:    parseFloat(document.getElementById('dwire').value) || 0.1,
+    s:    parseFloat(document.getElementById('pitch').value) || 0.12,
+    b0:   parseFloat(document.getElementById('b0').value)    || 80,
+    bL:   parseFloat(document.getElementById('bL').value)    || 8,
+  };
 }
 
-function addSection() {
-  sections.push({ D: 50, L: 30, d: 0.5, h: 0.6 });
-  renderInputs();
-  recalcAll();
+function P_of_x(x_mm, p) {
+  return p.b0 + (p.bL - p.b0) * x_mm / X_TOTAL;
 }
-function removeSection(i) {
-  sections.splice(i, 1);
-  renderInputs();
-  recalcAll();
-}
-function resetDefaults() {
-  sections = JSON.parse(JSON.stringify(defaultSections));
-  document.getElementById('rho').value = '1.75e-8';
-  renderInputs();
-  recalcAll();
+
+function calcSection(sec, p) {
+  const dL_mm = sec.x2 - sec.x1;
+  const N = dL_mm / p.s;
+  const P1 = P_of_x(sec.x1, p);
+  const P2 = P_of_x(sec.x2, p);
+  const P_avg = 0.5 * (P1 + P2);
+  const l_wire_mm = N * P_avg;
+  const l_wire_m  = l_wire_mm / 1000;
+  const d_m = p.d / 1000;
+  const S = Math.PI * d_m * d_m / 4;
+  const R = S > 0 ? p.rho * l_wire_m / S : 0;
+  return { dL_mm, N, P1, P2, P_avg, l_wire_m, S, R };
 }
 
 function fmt(x, n=4) {
   if (!isFinite(x)) return '—';
-  if (Math.abs(x) >= 1000 || (Math.abs(x) < 0.001 && x !== 0))
+  if (Math.abs(x) >= 10000 || (Math.abs(x) < 0.0001 && x !== 0))
     return x.toExponential(n);
   return x.toFixed(n);
 }
 
-function calcSection(s, rho) {
-  const D_m = s.D / 1000;
-  const L_m = s.L / 1000;
-  const d_m = s.d / 1000;
-  const h_m = s.h / 1000;
-
-  const N = h_m > 0 ? L_m / h_m : 0;
-  const l_turn = Math.PI * D_m;
-  const l_wire = N * l_turn;
-  const S = Math.PI * Math.pow(d_m, 2) / 4;
-  const R = S > 0 ? rho * l_wire / S : 0;
-
-  return { N, l_turn, l_wire, S, R, D_m, L_m, d_m, h_m };
-}
-
-function renderSection(i, s, r) {
+function renderSection(i, sec, r, p) {
   return `
   <div class="section-block">
-    <h3>Участок №${i+1}</h3>
+    <h3>Участок №${sec.name}: x ∈ [${sec.x1}; ${sec.x2}] мм &nbsp;(длина ΔL = ${r.dL_mm} мм)</h3>
     <div class="row">
       <div class="col-calc">
         <div class="mathcad">
-          <span class="label">Исходные</span>
-          <span class="define">D<sub>${i+1}</sub> :=</span> ${s.D} мм &nbsp;
-          <span class="define">L<sub>${i+1}</sub> :=</span> ${s.L} мм &nbsp;
-          <span class="define">d<sub>${i+1}</sub> :=</span> ${s.d} мм &nbsp;
-          <span class="define">h<sub>${i+1}</sub> :=</span> ${s.h} мм<br><br>
+          <span class="label">Периметр витка на границах</span>
+          <div class="formula">P(${sec.x1}) = b<sub>0</sub> + (b<sub>L</sub>−b<sub>0</sub>)·${sec.x1}/320
+             = <span class="result">${fmt(r.P1,3)}</span> мм</div><br>
+          <div class="formula">P(${sec.x2}) = b<sub>0</sub> + (b<sub>L</sub>−b<sub>0</sub>)·${sec.x2}/320
+             = <span class="result">${fmt(r.P2,3)}</span> мм</div><br>
+          <div class="formula">P<sub>ср,${sec.name}</sub> = (P(${sec.x1}) + P(${sec.x2}))/2
+             = <span class="result">${fmt(r.P_avg,3)}</span> мм</div><br><br>
 
           <span class="label">Число витков</span>
-          <div class="formula">N<sub>${i+1}</sub> = L<sub>${i+1}</sub> / h<sub>${i+1}</sub>
-            = ${s.L} / ${s.h} = <span class="result">${fmt(r.N, 2)}</span> витков
-          </div><br>
+          <div class="formula">N<sub>${sec.name}</sub> = ΔL / s = ${r.dL_mm} / ${p.s}
+             = <span class="result">${fmt(r.N,2)}</span> витков</div><br>
 
-          <span class="label">Длина одного витка</span>
-          <div class="formula">l<sub>в,${i+1}</sub> = π·D<sub>${i+1}</sub>
-            = π·${r.D_m.toFixed(4)} = <span class="result">${fmt(r.l_turn,5)}</span> м
-          </div><br>
-
-          <span class="label">Полная длина провода</span>
-          <div class="formula">l<sub>пр,${i+1}</sub> = N<sub>${i+1}</sub>·l<sub>в,${i+1}</sub>
-            = <span class="result">${fmt(r.l_wire,4)}</span> м
-          </div><br>
+          <span class="label">Длина провода участка</span>
+          <div class="formula">l<sub>пр,${sec.name}</sub> = N<sub>${sec.name}</sub> · P<sub>ср,${sec.name}</sub>
+             = <span class="result">${fmt(r.l_wire_m,4)}</span> м</div><br>
 
           <span class="label">Площадь сечения провода</span>
-          <div class="formula">S<sub>${i+1}</sub> = π·d<sub>${i+1}</sub><sup>2</sup>/4
-            = <span class="result">${fmt(r.S,3)}</span> м²
-          </div><br>
+          <div class="formula">S<sub>пр</sub> = π · d<sub>пр</sub><sup>2</sup>/4
+             = <span class="result">${fmt(r.S,3)}</span> м²</div><br>
 
           <span class="label">Сопротивление участка</span>
-          <div class="formula">R<sub>${i+1}</sub> = ρ·l<sub>пр,${i+1}</sub> / S<sub>${i+1}</sub>
-            = <span class="result">${fmt(r.R,4)}</span> Ом
-          </div>
+          <div class="formula">R<sub>${sec.name}</sub> = ρ · l<sub>пр,${sec.name}</sub> / S<sub>пр</sub>
+             = <span class="result">${fmt(r.R,4)}</span> Ом</div>
         </div>
       </div>
       <div class="col-chart">
@@ -324,21 +342,21 @@ function renderSection(i, s, r) {
   </div>`;
 }
 
-function makeChart(canvasId, label, color, data) {
+function makeLineChart(canvasId, color, xs, ys, title, xLabel, yLabel) {
   if (charts[canvasId]) charts[canvasId].destroy();
   const ctx = document.getElementById(canvasId).getContext('2d');
   charts[canvasId] = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: data.x.map(v => v.toFixed(2)),
+      labels: xs.map(v => v.toFixed(1)),
       datasets: [{
-        label: label,
-        data: data.y,
+        label: yLabel,
+        data: ys,
         borderColor: color,
         backgroundColor: color + '22',
         fill: true,
-        tension: 0.15,
-        pointRadius: 3,
+        tension: 0.05,
+        pointRadius: 2,
       }]
     },
     options: {
@@ -346,103 +364,132 @@ function makeChart(canvasId, label, color, data) {
       maintainAspectRatio: false,
       plugins: {
         legend: { position: 'top' },
-        title: { display: true, text: data.title }
+        title: { display: true, text: title }
       },
       scales: {
-        x: { title: { display: true, text: data.xLabel } },
-        y: { title: { display: true, text: data.yLabel } }
+        x: { title: { display: true, text: xLabel } },
+        y: { title: { display: true, text: yLabel }, beginAtZero: true }
       }
     }
   });
 }
 
+function R_partial(x_from_mm, x_to_mm, p) {
+  // R накопительное от x_from до x_to: ∫ P(x) dx / (s·S) · ρ ; x в мм -> переводим длины
+  const d_m = p.d / 1000;
+  const S = Math.PI * d_m * d_m / 4;
+  if (S <= 0) return 0;
+  const P1 = P_of_x(x_from_mm, p);
+  const P2 = P_of_x(x_to_mm, p);
+  const dx_mm = x_to_mm - x_from_mm;
+  const N = dx_mm / p.s;
+  const P_avg_mm = 0.5 * (P1 + P2);
+  const l_m = N * P_avg_mm / 1000;
+  return p.rho * l_m / S;
+}
+
 function recalcAll() {
-  const rho = parseFloat(document.getElementById('rho').value) || 1.75e-8;
+  const p = getParams();
   const container = document.getElementById('sectionsContainer');
   container.innerHTML = '';
 
-  const results = [];
-  sections.forEach((s, i) => {
-    const r = calcSection(s, rho);
-    results.push(r);
-    container.insertAdjacentHTML('beforeend', renderSection(i, s, r));
-  });
+  const colors = ['#1e6f9f', '#2d8a3e', '#9f461e'];
+  const results = sections.map(sec => calcSection(sec, p));
 
   results.forEach((r, i) => {
-    const points = 20;
-    const xs = [], ys = [];
-    for (let k = 0; k <= points; k++) {
-      const frac = k / points;
-      const N_k = r.N * frac;
-      const l_k = N_k * r.l_turn;
-      const R_k = r.S > 0 ? rho * l_k / r.S : 0;
-      xs.push(N_k);
-      ys.push(R_k);
-    }
-    makeChart(`chart_${i}`, `R(N) участок ${i+1}`,
-      ['#1e6f9f','#9f461e','#2d8a3e','#7e2d8a','#8a6d2d','#8a2d4f'][i % 6],
-      { x: xs, y: ys,
-        title: `Рост сопротивления при намотке участка №${i+1}`,
-        xLabel: 'Число намотанных витков N',
-        yLabel: 'Сопротивление R, Ом' });
+    container.insertAdjacentHTML('beforeend', renderSection(i, sections[i], r, p));
   });
 
+  // Per-section R(x) charts: how resistance grows within the section
+  results.forEach((r, i) => {
+    const sec = sections[i];
+    const points = 24;
+    const xs = [], ys = [];
+    for (let k = 0; k <= points; k++) {
+      const x = sec.x1 + (sec.x2 - sec.x1) * k / points;
+      xs.push(x);
+      ys.push(R_partial(sec.x1, x, p));
+    }
+    makeLineChart(
+      `chart_${i}`,
+      colors[i % colors.length],
+      xs, ys,
+      `R(x) на участке №${sec.name}: x ∈ [${sec.x1}; ${sec.x2}] мм`,
+      'координата x вдоль каркаса, мм',
+      'R, Ом'
+    );
+  });
+
+  // Fill summary table
   const sb = document.getElementById('summaryBody');
   sb.innerHTML = '';
   let sumN = 0, sumL = 0, sumR = 0;
   results.forEach((r, i) => {
-    sumN += r.N; sumL += r.l_wire; sumR += r.R;
+    sumN += r.N; sumL += r.l_wire_m; sumR += r.R;
     sb.insertAdjacentHTML('beforeend',
-      `<tr><td>${i+1}</td><td>${fmt(r.N,2)}</td><td>${fmt(r.l_wire,4)}</td><td>${fmt(r.R,4)}</td></tr>`);
+      `<tr><td>${sections[i].name}</td>
+           <td>${r.dL_mm}</td>
+           <td>${fmt(r.N,2)}</td>
+           <td>${fmt(r.l_wire_m,4)}</td>
+           <td>${fmt(r.R,4)}</td></tr>`);
   });
   document.getElementById('sumN').textContent = fmt(sumN, 2);
   document.getElementById('sumL').textContent = fmt(sumL, 4);
   document.getElementById('sumR').textContent = fmt(sumR, 4);
 
-  const labels = results.map((_, i) => `Уч. ${i+1}`);
-  const cumR = [];
-  let acc = 0;
-  results.forEach(r => { acc += r.R; cumR.push(acc); });
-
+  // Total chart: cumulative R(x) over 0..320 with vertical lines at 20, 90, 210
+  const points = 64;
+  const xs = [], ys = [];
+  for (let k = 0; k <= points; k++) {
+    const x = X_TOTAL * k / points;
+    xs.push(x);
+    ys.push(R_partial(0, x, p));
+  }
   if (charts['totalChart']) charts['totalChart'].destroy();
   const ctx = document.getElementById('totalChart').getContext('2d');
   charts['totalChart'] = new Chart(ctx, {
-    type: 'bar',
+    type: 'line',
     data: {
-      labels: labels,
-      datasets: [
-        {
-          type: 'bar',
-          label: 'R участка, Ом',
-          data: results.map(r => r.R),
-          backgroundColor: '#4a6fa5',
-        },
-        {
-          type: 'line',
-          label: 'Накопительное R_Σ, Ом',
-          data: cumR,
-          borderColor: '#c00000',
-          backgroundColor: '#c0000022',
-          tension: 0.1,
-          pointRadius: 4,
-        }
-      ]
+      labels: xs.map(v => v.toFixed(0)),
+      datasets: [{
+        label: 'R(x), накопительное по всему каркасу 320 мм',
+        data: ys,
+        borderColor: '#c00000',
+        backgroundColor: '#c0000022',
+        fill: true,
+        tension: 0.05,
+        pointRadius: 1.5,
+      }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        title: { display: true, text: `Суммарное сопротивление R_Σ = ${fmt(sumR,4)} Ом` }
+        title: { display: true, text: `Полное R(x): R_Σ = ${fmt(sumR,4)} Ом при x = 320 мм` },
+        annotation: {}
       },
       scales: {
-        y: { title: { display: true, text: 'Сопротивление, Ом' }, beginAtZero: true }
+        x: { title: { display: true, text: 'x, мм (вдоль оси каркаса)' } },
+        y: { title: { display: true, text: 'R, Ом' }, beginAtZero: true }
       }
     }
   });
 }
 
-document.getElementById('rho').addEventListener('input', recalcAll);
-resetDefaults();
+function resetDefaults() {
+  document.getElementById('rho').value   = '1.75e-8';
+  document.getElementById('dwire').value = '0.1';
+  document.getElementById('pitch').value = '0.12';
+  document.getElementById('b0').value    = '80';
+  document.getElementById('bL').value    = '8';
+  recalcAll();
+}
+
+['rho','dwire','pitch','b0','bL'].forEach(id => {
+  document.getElementById(id).addEventListener('input', recalcAll);
+});
+
+recalcAll();
 </script>
 
 </body>
